@@ -191,3 +191,10 @@ metadata is applied unless `--no-metadata` is passed.
 - Tests (`npm test`) cover rendering, filenames, export paths, the linter,
   keyword coverage, PDF metadata, and Chrome detection. The plugin UI, Electron
   dialogs, and the Chrome print step are not covered by automated tests.
+
+## Contributing
+
+Bug reports, feature requests, questions, and suggested changes go through
+[GitHub issues](https://github.com/iiimonfiiire/obsidian-cv-live-preview/issues/new/choose). Only collaborators can open pull requests, and
+collaborator access is by invitation. To suggest a code change, link a branch
+from your fork in a "Suggested change" issue. See [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -49,6 +49,17 @@ export function setFrontmatterKey(src, key, value) {
   return `---${eol}${lines.join(eol)}${m[3]}---${text.slice(m[0].length)}`;
 }
 
+// The same change as setFrontmatterKey, as a replacement of the
+// frontmatter block only, so an open editor keeps its cursor and body.
+// Returns null when the note has no frontmatter or nothing changes.
+export function frontmatterEdit(src, key, value) {
+  const text = String(src);
+  const m = text.match(/^---(\r?\n)([\s\S]*?)(\r?\n)---/);
+  if (!m) return null;
+  const next = setFrontmatterKey(m[0], key, value);
+  return next === m[0] ? null : { from: 0, to: m[0].length, text: next };
+}
+
 // A per-note export folder implies folder mode.
 export function applyOverrides(settings, overrides) {
   const merged = { ...settings };

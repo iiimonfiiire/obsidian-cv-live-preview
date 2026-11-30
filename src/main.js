@@ -10,7 +10,7 @@ import { detectCv, exportBlocker, looksLikeCv, setupMessage } from "./cv-detect.
 import { SAMPLE_CV, sampleCvPath } from "./sample-cv.mjs";
 import { renderFilename } from "./filename.mjs";
 import { resolveCollision, resolveTarget } from "./export-path.mjs";
-import { applyOverrides, readFrontmatter, readOverrides, setFrontmatterKey } from "./overrides.mjs";
+import { applyOverrides, frontmatterEdit, readFrontmatter, readOverrides, setFrontmatterKey } from "./overrides.mjs";
 import { THEMES, getTheme } from "./themes.mjs";
 import { findChrome } from "./chrome.mjs";
 import { applyMetadata, buildMetadata, countPages, hasTextLayer } from "./pdf-meta.mjs";
@@ -392,11 +392,15 @@ export default class CvLivePreviewPlugin extends Plugin {
   // because Obsidian autosaves on a delay and caches file contents.
   // A reading-mode tab of the same note can hold stale text, so it is skipped.
   async readText(file) {
+    const editor = this.findEditor(file);
+    return editor ? editor.getValue() : this.app.vault.read(file);
+  }
+
+  findEditor(file) {
     const describe = (v) => (v instanceof MarkdownView ? { path: v.file?.path, mode: v.getMode?.(), editor: v.editor } : null);
     const views = this.app.workspace.getLeavesOfType("markdown").map((l) => describe(l.view));
     const active = describe(this.app.workspace.getActiveViewOfType(MarkdownView));
-    const editor = pickEditor(views, file.path, active);
-    return editor ? editor.getValue() : this.app.vault.read(file);
+    return pickEditor(views, file.path, active);
   }
 
   queueRender(text) {
@@ -469,6 +473,14 @@ export default class CvLivePreviewPlugin extends Plugin {
   async setNoteTheme(id) {
     const file = this.currentFile;
     if (!file) return;
+    // With the note open for editing, change it through the editor. A disk
+    // write would be undone by the editor's next autosave and re-render.
+    const editor = this.findEditor(file);
+    if (editor) {
+      const edit = frontmatterEdit(editor.getValue(), "cv-theme", id);
+      if (edit) editor.replaceRange(edit.text, editor.offsetToPos(edit.from), editor.offsetToPos(edit.to));
+      return this.queueRender(editor.getValue());
+    }
     await this.app.vault.process(file, (data) => setFrontmatterKey(data, "cv-theme", id));
     this.follow(file);
   }

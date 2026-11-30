@@ -17,6 +17,7 @@ import { applyMetadata, buildMetadata, countPages, hasTextLayer } from "./pdf-me
 import { countLevels, lintCv } from "./lint.mjs";
 import { createExportTracker } from "./export-progress.mjs";
 import { fitPages } from "./pagination.mjs";
+import { pickEditor } from "./editor-source.mjs";
 import { coverage, formatCoverageReport } from "./keywords.mjs";
 import classicCss from "./themes/classic.css";
 import modernCss from "./themes/modern.css";
@@ -387,14 +388,15 @@ export default class CvLivePreviewPlugin extends Plugin {
     await this.activateView();
   }
 
-  // The open editor holds the newest text. Disk reads can lag behind it
+  // An editing tab holds the newest text. Disk reads can lag behind it
   // because Obsidian autosaves on a delay and caches file contents.
+  // A reading-mode tab of the same note can hold stale text, so it is skipped.
   async readText(file) {
-    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
-      const v = leaf.view;
-      if (v instanceof MarkdownView && v.file?.path === file.path && v.editor) return v.editor.getValue();
-    }
-    return this.app.vault.read(file);
+    const describe = (v) => (v instanceof MarkdownView ? { path: v.file?.path, mode: v.getMode?.(), editor: v.editor } : null);
+    const views = this.app.workspace.getLeavesOfType("markdown").map((l) => describe(l.view));
+    const active = describe(this.app.workspace.getActiveViewOfType(MarkdownView));
+    const editor = pickEditor(views, file.path, active);
+    return editor ? editor.getValue() : this.app.vault.read(file);
   }
 
   queueRender(text) {

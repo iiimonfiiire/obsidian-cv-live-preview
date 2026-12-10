@@ -109,6 +109,10 @@ type size.
 - Do not remove the break rules in `modern.css`: headings and entry heads stay
   with the text after them, and bullets, skill groups, education entries, and
   languages never split.
+- A job is one `###` entry, including all its role lines. A block of role rows
+  never splits and stays with the company line above it and the bullet after it.
+  A long job can still break at a role line; page 2 then opens with that role
+  and no repeated company name, so prefer a break between jobs.
 - Design values change only through the custom properties at the top of
   `modern.css`. For a white print copy, set `--page-bg` to `#ffffff`.
 
@@ -149,6 +153,28 @@ text with font objects; the export warns if no font objects are found.
   Short labels (`<url> | LinkedIn`) keep the row to one line.
 - Text before the first `##` is the summary.
 - `## Experience` and `## Projects`: `### Company · Position · period`, then bullets.
+- A period is `MM/YYYY – MM/YYYY`, `MM/YYYY – Present`, or a year (`2020`,
+  `2018 – 2021`). The ` · ` separators need a space on each side.
+- Several positions at one company (`## Experience` only): name the company and
+  its full period on the `###` line, then one `#### Title · period` line per
+  position, newest first. Consecutive role lines show as compact rows, and the
+  bullets after them belong to the whole company:
+
+  ```
+  ### Example Corp · 06/2015 – Present
+
+  #### Lead Writer · 01/2021 – Present
+  #### Senior Writer · 06/2018 – 12/2020
+  #### Writer · 06/2015 – 05/2018
+
+  - Bullets for the whole tenure.
+  ```
+
+  To give a position its own bullets, put them under its role line. Text between
+  the `###` line and the first role line is a company intro. Each role date sits
+  inline after its title, so copied and extracted PDF text keeps every title with
+  its own dates. A long title wraps before the date, never inside it. The
+  `###` line can still carry a position (`### Company · Position · period`).
 - `## Skills`: `### Group`, then a comma-separated keyword line.
 - `## Education`: `### Degree · Area · School · period`.
 - `## Languages`: `- Language | Fluency`.

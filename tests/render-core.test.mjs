@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseCv, renderHtml } from "../src/render-core.mjs";
+import { THEME_IDS, getTheme } from "../src/themes.mjs";
 
 const FRONT = `---
 name: Test Person
@@ -171,6 +172,73 @@ test("long position titles span the full width so they do not wrap under the dat
 
 test("hyphenated words are kept unbroken", () => {
   assert.match(html(FULL), /<span class="nb">docs-as-code<\/span>/);
+});
+
+// Role rows: `#### Title · period` lines under one company.
+const exp = (body) => `${FRONT}\nSummary.\n\n## Experience\n\n${body}\n`;
+const mainOf = (src, theme) => between(renderHtml(src, { css, theme: getTheme(theme) }), "<main>", "</main>");
+const ROW = (title, period) =>
+  `<div class="role"><span class="role-title">${title}</span> <span class="role-date"><span class="sep">·</span> <span class="date">${period}</span></span></div>`;
+
+test("consecutive role lines render as compact rows, then the company's bullets", () => {
+  const out = mainOf(
+    exp("### Acme · 01/2018 – Present\n\n#### Lead Writer · 01/2021 – Present\n#### Writer · 01/2018 – 12/2020\n\n- Wrote docs."),
+    "a",
+  );
+  assert.equal(
+    out.slice(out.indexOf("<article")),
+    `<article class="group"><div class="item-head"><span class="company">Acme</span><span class="date">01/2018 – Present</span></div>` +
+      `<div class="roles">${ROW("Lead Writer", "01/2021 – Present")}${ROW("Writer", "01/2018 – 12/2020")}</div>` +
+      `<ul>\n<li>Wrote docs.</li>\n</ul>\n</article></section>`,
+  );
+});
+
+test("text between role lines belongs to the role above it", () => {
+  const out = mainOf(
+    exp("### Acme · 2018 – Present\n\nIntro line.\n\n#### Lead · 2021 – Present\n\n- Led.\n\n#### Writer · 2018 – 2020\n\n- Wrote."),
+    "b",
+  );
+  const order = ["<p>Intro line.</p>", ROW("Lead", "2021 – Present"), "<li>Led.</li>", ROW("Writer", "2018 – 2020"), "<li>Wrote.</li>"].map((s) =>
+    out.indexOf(s),
+  );
+  assert.ok(order.every((i) => i >= 0), "every part renders");
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "intro, then each role with its own bullets");
+  assert.equal(out.match(/<div class="roles">/g).length, 2);
+});
+
+test("role rows render the same in every theme, under a classic or modern head", () => {
+  const src = exp("### Acme · Writer · 2018 – Present\n\n#### Intern · 06/2017 – 12/2017\n\n- Did it.");
+  for (const id of THEME_IDS) {
+    const out = mainOf(src, id);
+    assert.match(out, /<article class="group">/, id);
+    assert.ok(out.includes(ROW("Intern", "06/2017 – 12/2017")), id);
+    assert.match(out, /<span class="position">Writer<\/span>/, id);
+  }
+});
+
+test("a role without a valid period keeps its text as the title and shows no date", () => {
+  const out = mainOf(exp("### Acme · 2018\n\n#### Writer · Jan 2018\n\n- x"), "a");
+  assert.match(out, /<div class="role"><span class="role-title">Writer · Jan 2018<\/span><\/div>/);
+});
+
+test("role titles take inline Markdown and links", () => {
+  const out = mainOf(exp("### Acme · 2018\n\n#### [Writer](https://example.com/w) · 2018\n\n- x"), "a");
+  assert.match(out, /<span class="role-title"><a href="https:\/\/example\.com\/w">Writer<\/a><\/span>/);
+});
+
+test("#### outside Experience is not a role line", () => {
+  const out = html(`${FRONT}\nSummary.\n\n## Projects\n\n### Thing · 2023\n\n#### Sub · 2023\n\n- x\n`);
+  assert.match(out, /<h4>Sub · 2023<\/h4>/);
+  assert.doesNotMatch(out, /class="role/);
+});
+
+test("role dates never break inside, in both stylesheets", async () => {
+  const { readFile } = await import("node:fs/promises");
+  for (const f of ["modern.css", "classic.css"]) {
+    const text = await readFile(new URL(`../src/themes/${f}`, import.meta.url), "utf8");
+    assert.match(text, /\.role-date\s*\{[^}]*white-space:\s*nowrap/, f);
+    assert.match(text, /\.roles\s*\{[^}]*break-inside:\s*avoid/, f);
+  }
 });
 
 test("parseCv accepts Windows line endings", () => {

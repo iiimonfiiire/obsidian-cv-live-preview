@@ -139,12 +139,50 @@ function itemHead(classic, titleHtml, posHtml, period) {
   }<span class="date">${period}</span></div>`;
 }
 
+// Role lines inside an Experience entry: `#### Title · period`. Text before the
+// first role line is the company intro; text after a role line belongs to it.
+export const ROLE_LINE = /^#### (.+)$/m;
+
+function splitRoles(body) {
+  const parts = body.split(/^#### (.+)$/m);
+  const roles = [];
+  for (let i = 1; i < parts.length; i += 2) roles.push({ head: parts[i].trim(), body: (parts[i + 1] || "").trim() });
+  return { intro: parts[0].trim(), roles };
+}
+
+// Title and date on one text line, so copied and extracted text keeps them together.
+// The date (with its separator) never breaks inside.
+function roleRow(head) {
+  const { parts, period } = splitHead(head);
+  const date = period ? ` <span class="role-date"><span class="sep">·</span> <span class="date">${period}</span></span>` : "";
+  return `<div class="role"><span class="role-title">${inline(parts.join(" · "))}</span>${date}</div>`;
+}
+
+// Consecutive role lines form one block of compact rows; the text after the
+// block follows it. So `#### A`, `#### B`, bullets reads as a title progression
+// with shared bullets, and `#### A`, bullets, `#### B`, bullets as grouped roles.
+function roleBlocks({ intro, roles }) {
+  let html = intro ? block(intro) : "";
+  let rows = [];
+  for (const r of roles) {
+    rows.push(roleRow(r.head));
+    if (!r.body) continue;
+    html += `<div class="roles">${rows.join("")}</div>${block(r.body)}`;
+    rows = [];
+  }
+  if (rows.length) html += `<div class="roles">${rows.join("")}</div>`;
+  return html;
+}
+
 function experience(text, classic) {
   return items(text)
     .map(({ head, body }) => {
       const { parts, period } = splitHead(head);
       const [company, ...pos] = parts;
       const posHtml = pos.length ? inline(pos.join(" · ")) : "";
+      if (ROLE_LINE.test(body)) {
+        return `<article class="group">${itemHead(classic, inline(company), posHtml, period)}${roleBlocks(splitRoles(body))}</article>`;
+      }
       return `<article>${itemHead(classic, inline(company), posHtml, period)}${block(body)}</article>`;
     })
     .join("");

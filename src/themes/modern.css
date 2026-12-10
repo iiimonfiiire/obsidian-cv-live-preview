@@ -235,6 +235,22 @@ article li:first-child { break-before: avoid; }
 article li:last-child  { break-before: avoid; }
 li p { margin: 0; }
 
+/* Role rows: several positions under one company (`#### Title · period`).
+   The date sits inline after the title, never in the right-hand date column,
+   so extracted text keeps each title with its own dates. */
+.group > .item-head { margin-bottom: var(--s1); }
+.roles {
+  margin: 0 0 var(--s2);
+  break-inside: avoid;              /* a block of rows never splits */
+  break-after: avoid;               /* and stays with the text after it */
+  page-break-after: avoid;
+}
+* + .roles { margin-top: var(--s3); }
+.group > .item-head + .roles { margin-top: 0; }
+.role { font-weight: 500; color: var(--muted); }
+.role + .role { margin-top: var(--s1); }
+.role-date { white-space: nowrap; }
+
 strong { font-weight: 700; color: var(--ink); }
 code   { font: 500 0.88em var(--font-mono); }
 a      { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 2pt; }

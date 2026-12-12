@@ -93,6 +93,37 @@ test("languages format", () => {
   assert.equal(issues.filter((i) => /Languages lines/.test(i.message)).length, 2);
 });
 
+const ROLES = `### Acme · 01/2018 – Present
+
+#### Lead Writer · 01/2021 – Present
+#### Writer · 01/2018 – 12/2020
+
+- Wrote docs.`;
+const withRoles = (block) => GOOD.replace("### Acme · Writer · 01/2020 – Present\n\n- Wrote docs.", block);
+
+test("an entry with role lines may name only the company", () => {
+  assert.deepEqual(lintCv(withRoles(ROLES)), []);
+});
+
+test("a three-part entry with role lines is also clean", () => {
+  assert.deepEqual(lintCv(withRoles("### Acme · Writer · 01/2018 – Present\n\n#### Intern · 06/2017 – 12/2017\n\n- Wrote docs.")), []);
+});
+
+test("a role with a bad or missing period warns on its own line", () => {
+  const bad = lintCv(withRoles(ROLES.replace("#### Writer · 01/2018 – 12/2020", "#### Writer · Jan 2018 – Dec 2020")));
+  const p = find(bad, /Role period "Jan 2018 – Dec 2020"/);
+  assert.equal(p.level, "warn");
+  assert.equal(p.line, 17);
+  const none = find(lintCv(withRoles(ROLES.replace("#### Lead Writer · 01/2021 – Present", "#### Lead Writer"))), /Role "Lead Writer" has no period/);
+  assert.equal(none.line, 16);
+});
+
+test("role lines outside an Experience entry warn with their line", () => {
+  const src = GOOD.replace("### Docs\n", "### Docs\n\n#### Sub group\n").replace("## Experience\n", "## Experience\n\n#### Early role · 2019\n");
+  const stray = lintCv(src).filter((i) => /Role lines \(####\)/.test(i.message));
+  assert.deepEqual(stray.map((i) => i.line), [14, 24]);
+});
+
 test("tabs warn and counts add up", () => {
   const issues = lintCv(GOOD.replace("- Wrote docs.", "-\tWrote docs."));
   assert.ok(find(issues, /Tab character/));

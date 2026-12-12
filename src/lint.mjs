@@ -76,7 +76,8 @@ function lintItems(name, sec, out) {
       out.push({ level: "warn", line: h.line, message: "No period (expected a trailing ` · YYYY` or `MM/YYYY – Present`)." });
     }
     const body = hasPeriod ? parts.slice(0, -1) : parts;
-    if (body.length < need) {
+    // An entry with role lines may name only the company: the roles carry the titles.
+    if (body.length < need && !h.roles.length) {
       out.push({
         level: name === "Education" ? "error" : "warn",
         line: h.line,
@@ -86,6 +87,18 @@ function lintItems(name, sec, out) {
     if (name !== "Education" && !h.body.some((l) => l.trim())) {
       out.push({ level: "warn", line: h.line, message: `"${h.text}" has no content.` });
     }
+    for (const r of h.roles) lintRole(r, out);
+  }
+}
+
+// `#### Title · period` under an Experience entry.
+function lintRole(r, out) {
+  const parts = r.text.split(" · ").map((p) => p.trim());
+  const last = parts[parts.length - 1];
+  if (parts.length === 1) {
+    out.push({ level: "warn", line: r.line, message: `Role "${r.text}" has no period (expected \`#### Title · MM/YYYY – MM/YYYY\`).` });
+  } else if (!PERIOD.test(last)) {
+    out.push({ level: "warn", line: r.line, message: `Role period "${last}" does not match MM/YYYY – MM/YYYY, YYYY, or Present.` });
   }
 }
 
@@ -106,15 +119,23 @@ function lintLanguages(sec, out) {
   }
 }
 
+// Role lines (`#### Title · period`) are collected on their Experience entry;
+// anywhere else they land in `stray`.
 function splitSections(lines, from) {
   const sections = [];
   const summary = [];
+  const stray = [];
   let cur = null;
   let item = null;
   for (let i = from; i < lines.length; i++) {
     const text = lines[i];
     const h2 = text.match(/^## (.+)$/);
     const h3 = text.match(/^### (.+)$/);
+    const h4 = text.match(/^#### (.+)$/);
+    if (h4) {
+      if (cur?.name === "Experience" && item) item.roles.push({ text: h4[1].trim(), line: i + 1 });
+      else stray.push(i + 1);
+    }
     if (h2) {
       cur = { name: h2[1].trim(), line: i + 1, lines: [], items: [] };
       sections.push(cur);
@@ -122,14 +143,14 @@ function splitSections(lines, from) {
     } else if (!cur) {
       summary.push(text);
     } else if (h3) {
-      item = { text: h3[1].trim(), line: i + 1, body: [] };
+      item = { text: h3[1].trim(), line: i + 1, body: [], roles: [] };
       cur.items.push(item);
     } else {
       cur.lines.push({ text, line: i + 1 });
       if (item) item.body.push(text);
     }
   }
-  return { sections, summary };
+  return { sections, summary, stray };
 }
 
 export function lintCv(src) {
@@ -141,7 +162,10 @@ export function lintCv(src) {
       if (l.includes("\t")) out.push({ level: "warn", line: i + 1, message: "Tab character; use spaces." });
     });
 
-    const { sections, summary } = splitSections(lines, bodyStart);
+    const { sections, summary, stray } = splitSections(lines, bodyStart);
+    for (const line of stray) {
+      out.push({ level: "warn", line, message: "Role lines (####) work only under a ### entry in Experience." });
+    }
     if (bodyStart > 0 && !summary.some((l) => l.trim())) {
       out.push({ level: "warn", line: bodyStart + 1, message: "No summary text before the first ## section." });
     }

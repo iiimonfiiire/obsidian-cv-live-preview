@@ -48,6 +48,16 @@ li { position: relative; padding-left: 12pt; margin-bottom: 2pt; }
 li::before { content: "•"; position: absolute; left: 4.5pt; }
 li p { margin: 0; }
 
+/* Role rows under one company (`#### Title · period`): one flex row per role,
+   laid out like .item-head, so each title extracts with its own date. */
+.group > .item-head, .group > p { break-after: avoid; }  /* company line and intro stay with the rows */
+.roles { margin-bottom: 3pt; padding-left: 5pt; border-left: 1pt solid var(--hairline); break-inside: avoid; break-after: avoid; }
+* + .roles { margin-top: 2pt; }
+.group > .item-head + .roles { margin-top: 3pt; }
+.role { display: flex; justify-content: space-between; align-items: baseline; gap: 6pt; padding-right: 3.4pt; font-weight: 600; }
+.role + .role { margin-top: 4pt; }  /* closer rows extract as a column of titles, then dates */
+.role .date { flex: none; }
+
 .skill { margin-top: 7pt; }
 .skill-name { font-weight: 700; font-size: 7.4pt; letter-spacing: 0.12em; text-transform: uppercase; color: var(--primary); margin-bottom: 1.5pt; }
 .kw { color: var(--text); }

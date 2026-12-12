@@ -36,7 +36,10 @@ If I do my job well, nobody has to ask me anything twice. I build knowledge base
 - Evaluated the in-house audio technology by critical listening and measurement, then reported the results in **evaluation reports with graphs**.
 - Kept Product, QA, and Operations in agreement. Mostly.
 
-### Decibel Dynamics · Product Manager · 10/2014 – 11/2020
+### Decibel Dynamics · 10/2014 – 11/2020
+
+#### Product Manager · 01/2017 – 11/2020
+#### Associate Product Manager · 10/2014 – 12/2016
 
 - Managed accounts for household-name tech companies, turning their requirements into product definitions that took an audio suite to **20+ devices and platforms**.
 - Set the standard for PRDs, wireframes, and tuning reports across Android, Linux, Windows, and embedded DSP.

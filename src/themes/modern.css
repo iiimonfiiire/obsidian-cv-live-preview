@@ -235,6 +235,34 @@ article li:first-child { break-before: avoid; }
 article li:last-child  { break-before: avoid; }
 li p { margin: 0; }
 
+/* Role rows: several positions under one company (`#### Title · period`).
+   Each row is its own flex box laid out like the entry head: title left, date
+   right in the same date column. Separate boxes keep every title with its own
+   date in extracted text. A slim rule groups the rows under the company. */
+.group > .item-head { margin-bottom: var(--s2); }
+.roles {
+  margin: 0 0 var(--s2);
+  padding-left: var(--s3);
+  border-left: 1.2pt solid var(--rule);
+  break-inside: avoid;              /* a block of rows never splits */
+  break-after: avoid;               /* and stays with the text after it */
+  page-break-after: avoid;
+}
+* + .roles { margin-top: var(--s3); }
+.group > .item-head + .roles { margin-top: 0; }
+.role {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s4);
+  font-weight: 600;
+  color: var(--ink);
+}
+/* Rows sit about two lines apart. Closer rows make PDF text extraction read
+   the dates as a column of their own, apart from their titles. */
+.role + .role { margin-top: var(--s3); }
+.role .date { flex: none; }         /* a long title wraps; the date never does */
+
 strong { font-weight: 700; color: var(--ink); }
 code   { font: 500 0.88em var(--font-mono); }
 a      { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 2pt; }

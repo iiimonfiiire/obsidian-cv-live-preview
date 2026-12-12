@@ -100,3 +100,9 @@ test("coverage report handles an empty result", () => {
   const text = formatCoverageReport({ terms: [], matched: 0, total: 0, percent: 0 });
   assert.equal(text, "Keyword coverage: 0% (0/0)\n\nMissing (0):\n- none\n\nMatched (0):\n- none\n");
 });
+
+test("role line titles count as Experience text", () => {
+  const cv = "---\nname: A\nheadline: B\n---\n\nSummary.\n\n## Experience\n\n### Acme · 2018 – Present\n\n#### Senior Technical Writer · 01/2021 – Present\n#### Technical Writer · 2018 – 2020\n\n- Wrote docs.\n";
+  const t = coverage(cv, "x", { pins: ["senior technical writer"] }).terms.find((x) => x.pinned);
+  assert.deepEqual(t.sections, [{ name: "Experience", count: 1 }]);
+});

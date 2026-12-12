@@ -150,11 +150,11 @@ function splitRoles(body) {
   return { intro: parts[0].trim(), roles };
 }
 
-// Title and date on one text line, so copied and extracted text keeps them together.
-// The date (with its separator) never breaks inside.
+// One row per role: title left, date right in the entry's date column. Each row
+// is its own flex box, so PDF text extraction reads every title with its own date.
 function roleRow(head) {
   const { parts, period } = splitHead(head);
-  const date = period ? ` <span class="role-date"><span class="sep">·</span> <span class="date">${period}</span></span>` : "";
+  const date = period ? ` <span class="date">${period}</span>` : "";
   return `<div class="role"><span class="role-title">${inline(parts.join(" · "))}</span>${date}</div>`;
 }
 

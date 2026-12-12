@@ -178,7 +178,7 @@ test("hyphenated words are kept unbroken", () => {
 const exp = (body) => `${FRONT}\nSummary.\n\n## Experience\n\n${body}\n`;
 const mainOf = (src, theme) => between(renderHtml(src, { css, theme: getTheme(theme) }), "<main>", "</main>");
 const ROW = (title, period) =>
-  `<div class="role"><span class="role-title">${title}</span> <span class="role-date"><span class="sep">·</span> <span class="date">${period}</span></span></div>`;
+  `<div class="role"><span class="role-title">${title}</span> <span class="date">${period}</span></div>`;
 
 test("consecutive role lines render as compact rows, then the company's bullets", () => {
   const out = mainOf(
@@ -232,12 +232,18 @@ test("#### outside Experience is not a role line", () => {
   assert.doesNotMatch(out, /class="role/);
 });
 
-test("role dates never break inside, in both stylesheets", async () => {
+test("role rows put the date in its own column and never split, in both stylesheets", async () => {
   const { readFile } = await import("node:fs/promises");
   for (const f of ["modern.css", "classic.css"]) {
     const text = await readFile(new URL(`../src/themes/${f}`, import.meta.url), "utf8");
-    assert.match(text, /\.role-date\s*\{[^}]*white-space:\s*nowrap/, f);
+    // one flex row per role, title left and date right, like the entry head
+    assert.match(text, /\.role\s*\{[^}]*display:\s*flex[^}]*justify-content:\s*space-between/, f);
+    // a long title wraps; the date keeps its width (.date itself is nowrap)
+    assert.match(text, /\.role \.date\s*\{[^}]*flex:\s*none/, f);
+    assert.match(text, /\.date\s*\{[^}]*white-space:\s*nowrap/, f);
     assert.match(text, /\.roles\s*\{[^}]*break-inside:\s*avoid/, f);
+    // rows sit far enough apart that PDF text extraction keeps title and date together
+    assert.match(text, /\.role \+ \.role\s*\{\s*margin-top:\s*(var\(--s3\)|[4-9]pt)/, f);
   }
 });
 

@@ -171,10 +171,12 @@ text with font objects; the export warns if no font objects are found.
   ```
 
   To give a position its own bullets, put them under its role line. Text between
-  the `###` line and the first role line is a company intro. Each role date sits
-  inline after its title, so copied and extracted PDF text keeps every title with
-  its own dates. A long title wraps before the date, never inside it. The
-  `###` line can still carry a position (`### Company · Position · period`).
+  the `###` line and the first role line is a company intro. Each role row looks
+  like the company line: title on the left, dates on the right in the same date
+  column. Every row is its own line box, spaced so PDF text extraction reads each
+  title with its own dates, as it does for the company line. A long title wraps
+  beside the dates, which never break. The `###` line can still carry a position
+  (`### Company · Position · period`).
 - `## Skills`: `### Group`, then a comma-separated keyword line.
 - `## Education`: `### Degree · Area · School · period`.
 - `## Languages`: `- Language | Fluency`.
